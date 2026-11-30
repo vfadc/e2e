@@ -88,6 +88,7 @@ The app under test is the target's `app`, not an engine option; see
 | [`settle`](#settle) | `number \| false` | `150` |
 | [`transition`](#transition) | `number` | `500` |
 | [`videoTouches`](#videotouches) | `boolean` | `true` |
+| [`testIme`](#testime) | `boolean` | agent-device's: on for an emulator, off for a phone |
 
 Every optional value also accepts `undefined`, so values read straight from
 `process.env` need no conditional spread.
@@ -98,6 +99,7 @@ Every optional value also accepts `undefined`, so values read straight from
 | `INVALID_CONFIG` | A `device` value that is neither a string, a list, nor a valid provider: a provider without a non-empty `name`, without `acquire()` or `release()`, or with a `record` that is not a function. |
 | `INVALID_CONFIG` | `platform` is missing or not `'ios'` or `'android'`; the match is case-sensitive. |
 | `INVALID_CONFIG` | A provided `snapshot` value is not `'full'` or `'interactive'`, or a provided `videoTouches` value is not a boolean. |
+| `INVALID_CONFIG` | A provided `testIme` value is not a boolean, or `testIme` is set on iOS. |
 | `INVALID_CONFIG` | An option `mobile()` does not take, such as `mobile({ app })` and the other old app options. The message names the nearest known option for a likely typo, or lists every option. |
 | `INVALID_CONFIG` | `settle` or `transition` is not a non-negative integer of milliseconds (`settle` may also be `false`). |
 
@@ -246,6 +248,27 @@ Whether a video recording draws agent-device's touch indicator where a test
 tapped. `false` records the plain screen and skips the pass that draws the
 indicator once the recording stops. On a hosted daemon such as Expo
 Simulators' that pass can outlast the attempt's `cleanupTimeout`.
+
+#### `testIme`
+
+```ts
+readonly testIme?: boolean | undefined;
+```
+
+```ts
+mobile({ platform: 'android', testIme: false }); // keep the emulator's own keyboard
+```
+
+Android only. On an emulator agent-device replaces the keyboard with a
+headless test IME for as long as the app is open: it draws nothing, so no
+keys enter the snapshot, and it types any Unicode text. The app then never
+sees a keyboard open. `testIme: false` keeps the device's own keyboard, for
+an app whose layout or controls depend on it, such as a Send button shown
+only while the keyboard is up. Its keys then show in snapshots, and typing
+goes through `adb shell input text`, which takes ASCII only. `true` asks
+for the test IME on a phone too. Every open the engine sends carries the
+value: the warm-up in `prepare`, `app.open()`, `app.restart()`,
+`app.clearState()`, `device.openApp`, and `device.openLink`.
 
 #### The app under test
 

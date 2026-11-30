@@ -23,7 +23,7 @@ import {
 } from '@e2e-dev/core/engine';
 import { bindingsVariable, decodeBindings, deviceLabel, deviceSelection, encodeBindings, pinnedApp, type DeviceSelection, type DeviceSource, type SlotBinding } from './bindings.ts';
 import { deviceHolder, isNoSession, isRunnerFailure, isShortLivedClaim, message, runCommand } from './errors.ts';
-import type { AgentDeviceClient, MobileOptions, MobilePlatform, ClientFactory } from './options.ts';
+import { testImeField, type AgentDeviceClient, type MobileOptions, type MobilePlatform, type ClientFactory } from './options.ts';
 import { asDeviceProvider, LeasedDevices, type RecordingDeviceProvider } from './provider.ts';
 
 /**
@@ -427,7 +427,7 @@ export class DevicePool {
         return;
       }
       try {
-        await timed(took, `open ${app}`, () => runCommand(`open ${app}`, () => client.apps.open({ app, ...where }), info.signal, at));
+        await timed(took, `open ${app}`, () => runCommand(`open ${app}`, () => client.apps.open({ app, ...where, ...testImeField(this.options) }), info.signal, at));
       } catch (cause) {
         if (info.signal.aborted || isRunnerFailure(cause) || (movable && deviceHolder(cause) !== undefined)) throw cause;
         info.log(`${label}: ${app} did not open (${message(cause)}); the first attempt opens it`);

@@ -351,6 +351,22 @@ describe('lifecycle', () => {
     ]);
   });
 
+  it('sends the testIme option with every Android open: the warm-up, a launch, and a link', async () => {
+    const h = harness({ platform: 'android', device: 'emulator-5554', bundleId: 'com.example.app', testIme: false });
+    await h.prepare({ runId: 'run-1', targetName: 'android', projectRoot: PROJECT_ROOT, slots: 1, env: {}, signal: new AbortController().signal, headed: false, log: () => undefined });
+    expect(h.fake.lastArgs('apps.open')).toEqual({ app: 'com.example.app', platform: 'android', serial: 'emulator-5554', testIme: false });
+
+    await openAttempt(h);
+    const before = h.fake.calls.length;
+    await h.engine.session!.restart!(operation());
+    await h.surface.openLink(new URL('myapp://orders/42'), undefined, operation().signal);
+    const opens = h.fake.calls.slice(before).filter((call) => call.method === 'apps.open').map((call) => call.args);
+    expect(opens).toEqual([
+      { app: 'com.example.app', platform: 'android', serial: 'emulator-5554', testIme: false, relaunch: true },
+      { platform: 'android', serial: 'emulator-5554', testIme: false, app: 'com.example.app', url: 'myapp://orders/42' },
+    ]);
+  });
+
   it('logs an app that does not open in prepare instead of failing the run, and hands the slot over unbound', async () => {
     const h = harness({ device: 'iPhone 16e' });
     h.fake.respond('apps.open', () => {
@@ -1067,6 +1083,20 @@ describe('lifecycle', () => {
       expect(() => harness(options)).not.toThrow();
     }
     expect(() => harness({ snapshot: 'Full' } as never)).toThrow('got "Full"');
+  });
+
+  it('refuses a testIme that is not a boolean, or one set on iOS, and keeps it on Android', () => {
+    for (const [testIme, shown] of [['false', '"false"'], [0, '0'], [null, 'null']] as const) {
+      expect(() => harness({ platform: 'android', testIme } as never)).toThrowError(
+        expect.objectContaining({ code: 'INVALID_CONFIG', message: `mobile: \`testIme\` must be true or false, got ${shown}` }),
+      );
+    }
+    expect(() => harness({ testIme: false })).toThrowError(
+      expect.objectContaining({ code: 'INVALID_CONFIG', message: 'mobile: `testIme` is Android only; ios has no test IME to switch' }),
+    );
+    for (const options of [{ platform: 'android', testIme: true }, { platform: 'android', testIme: false }, { platform: 'android', testIme: undefined }, { testIme: undefined }] as const) {
+      expect(() => harness(options)).not.toThrow();
+    }
   });
 
   it('rejects an empty pool at config time', () => {

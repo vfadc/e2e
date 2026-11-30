@@ -131,4 +131,19 @@ export interface MobileOptions<Platform extends MobilePlatform = MobilePlatform>
    * `cleanupTimeout`.
    */
   readonly videoTouches?: boolean | undefined;
+  /**
+   * Android only: whether agent-device swaps the keyboard for its headless
+   * test IME while the app is open. Default: agent-device's, on for an
+   * emulator and off for a phone. `false` keeps the device's own keyboard, so
+   * the app sees it open (`WindowInsets.isImeVisible`) and lays out for it;
+   * its keys then show in snapshots, and typing goes through
+   * `adb shell input text`, ASCII only. `true` asks for the test IME on a
+   * phone too. Setting it on iOS is `INVALID_CONFIG`.
+   */
+  readonly testIme?: boolean | undefined;
+}
+
+/** The `testIme` field of every `apps.open` the engine sends: empty unless the target set the option. */
+export function testImeField(options: Pick<MobileOptions, 'testIme'>): { testIme?: boolean } {
+  return options.testIme === undefined ? {} : { testIme: options.testIme };
 }

@@ -69,7 +69,7 @@ import {
   type ProjectedSnapshot,
 } from './nodes.ts';
 import { keyboardDragStart, keyboardShownIn, type KeyboardUnknown } from './keyboard.ts';
-import { DEVICE_PERMISSIONS, type AgentDeviceClient, type ClientFactory, type DevicePermission, type LaunchPermissions, type MobileOptions, type MobilePlatform, type PermissionState } from './options.ts';
+import { DEVICE_PERMISSIONS, testImeField, type AgentDeviceClient, type ClientFactory, type DevicePermission, type LaunchPermissions, type MobileOptions, type MobilePlatform, type PermissionState } from './options.ts';
 import { maskPng } from './png.ts';
 import { above, clipTo, dragToEdge, EDGE_DIRECTION, regionSignature } from './scroll-to.ts';
 import { mobileDoctor } from './doctor.ts';
@@ -379,6 +379,7 @@ const MOBILE_OPTION_KEYS: readonly string[] = Object.keys({
   settle: true,
   transition: true,
   videoTouches: true,
+  testIme: true,
 } satisfies Record<keyof MobileOptions, true>);
 
 /** Every `snapshot` value, kept equal to `MobileOptions['snapshot']` by the compiler. */
@@ -486,6 +487,17 @@ function hideTouches(videoTouches: MobileOptions['videoTouches']): boolean {
   return videoTouches === false;
 }
 
+/** Checks the `testIme` option: a boolean, and only on Android, the one platform with a test IME. */
+function checkTestIme(platform: MobilePlatform, testIme: MobileOptions['testIme']): void {
+  if (testIme === undefined) return;
+  if (typeof testIme !== 'boolean') {
+    throw new ConfigurationError('INVALID_CONFIG', `mobile: \`testIme\` must be true or false, got ${JSON.stringify(testIme)}`);
+  }
+  if (platform !== 'android') {
+    throw new ConfigurationError('INVALID_CONFIG', `mobile: \`testIme\` is Android only; ${platform} has no test IME to switch`);
+  }
+}
+
 /** Calls one of the harness's trace hooks; a hook that throws, or one an older harness lacks, never fails the device's work. */
 function tellHarness(call: () => void): void {
   try {
@@ -574,6 +586,7 @@ export class AgentDeviceSurface<Platform extends MobilePlatform = MobilePlatform
     this.transitionMs = transitionMs(options.transition);
     this.interactiveSnapshots = interactiveSnapshots(options.snapshot);
     this.hideTouches = hideTouches(options.videoTouches);
+    checkTestIme(options.platform, options.testIme);
   }
 
   /** Whether the target pins an app for `app.open()`, `app.restart()`, and `app.clearState()` to launch. */
@@ -922,6 +935,7 @@ export class AgentDeviceSurface<Platform extends MobilePlatform = MobilePlatform
         client.apps.open({
           app,
           ...this.selection(),
+          ...testImeField(this.options),
           ...(relaunch ? { relaunch: true } : {}),
           ...(launchArgs === undefined ? {} : { launchArgs: [...launchArgs] }),
         }),
@@ -993,6 +1007,7 @@ export class AgentDeviceSurface<Platform extends MobilePlatform = MobilePlatform
       (client) => {
         const open = () => client.apps.open({
           ...this.selection(),
+          ...testImeField(this.options),
           ...(target === undefined ? { app: url.href } : { app: target, url: url.href }),
         });
         // An `app.open(path)` is an input like a tap: past its budget the link may have opened, so it is never repeated.
