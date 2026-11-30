@@ -3567,6 +3567,7 @@ describe('device fixture', () => {
       () => selected.pressRemote('home'),
       () => remoteTool(h, 'home'),
       () => selected.pressButton('volume-up'),
+      () => selected.clearAppData(),
       // iOS refuses going offline before any command, so the radios are Android's.
       ...(platform === 'ios' ? [
         () => selected.enrollBiometrics('touchid', true),
@@ -3818,6 +3819,25 @@ describe('device fixture', () => {
     const count = android.fake.calls.length;
     await expect(fixture(android).clearKeychain()).rejects.toMatchObject({ code: 'UNSUPPORTED_CAPABILITY' });
     expect(android.fake.calls.length).toBe(count);
+  });
+
+  it('clears the pinned app\'s data without launching it, and refuses a target that pins no app before any device command', async () => {
+    const android = harness({ platform: 'android', device: 'emulator-5554', bundleId: 'com.example.app', launchArguments: ['--es', 'from', 'config'] });
+    await openAttempt(android);
+    const device = fixture(android);
+    const before = android.fake.calls.length;
+    await device.clearAppData();
+    await device.openApp('com.example.app', { relaunch: true, launchArguments: ['--es', 'from', 'test'] });
+    expect(android.fake.calls.slice(before).map((call) => [call.method, call.args])).toEqual([
+      ['settings.update', { platform: 'android', serial: 'emulator-5554', setting: 'clear-app-state', state: 'clear', app: 'com.example.app' }],
+      ['apps.open', { platform: 'android', serial: 'emulator-5554', app: 'com.example.app', relaunch: true, launchArgs: ['--es', 'from', 'test'] }],
+    ]);
+
+    const unpinned = harness({}, false);
+    await openAttempt(unpinned);
+    const count = unpinned.fake.calls.length;
+    await expect(fixture(unpinned).clearAppData()).rejects.toMatchObject({ code: 'UNSUPPORTED_CAPABILITY' });
+    expect(unpinned.fake.calls.length).toBe(count);
   });
 
   it('shakes the selected simulator or emulator, and maps agent-device\'s refusal of a physical device to UNSUPPORTED_CAPABILITY with its hint', async () => {

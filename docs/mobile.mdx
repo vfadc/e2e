@@ -296,6 +296,11 @@ test('shows the offline banner', { platforms: ['android'] }, async ({ app, devic
 `app.clearState()` leaves alone, so a stored session token is gone on the
 next launch. It is iOS only.
 
+`device.clearAppData()` clears the app's data without launching it, so the
+next `device.openApp(app, { relaunch: true, launchArguments })` starts it
+fresh with arguments the test chooses. `app.clearState()` launches with the
+target's `app.launchArguments` instead.
+
 For anything `device` doesn't cover, `device.unstable_raw` has an
 [agent-device](https://github.com/callstack/agent-device) client
 bound to the test's session, plus the session name, the device's id and
@@ -598,9 +603,10 @@ with agent-device's message.
 
 - On an iPhone, every device setting is simulator-only: `app.permissions`,
   `device.setPermission`, `app.clearState()`, `device.setLocation`,
-  `device.clearLocation`, `device.setAppearance`, the biometric methods, and
-  `device.clearKeychain`. So are `device.clipboard`, `device.setClipboard`,
-  `device.fold`, `device.lock`, and `device.unlock`.
+  `device.clearLocation`, `device.setAppearance`, the biometric methods,
+  `device.clearKeychain`, and `device.clearAppData`. So are
+  `device.clipboard`, `device.setClipboard`, `device.fold`, `device.lock`,
+  and `device.unlock`.
 - For a fresh start on an iPhone, reinstall with
   `device.installApp(path, { reinstall: true })`. Set `app.bundleId` or the
   `app` option so agent-device knows which app to remove.

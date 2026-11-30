@@ -437,6 +437,7 @@ test('offline banner', { platforms: ['android'] }, async ({ app, device, screen 
 | [`openLink`](#openlink) | `Promise<void>` |
 | [`closeApp`](#closeapp) | `Promise<void>` |
 | [`clearKeychain`](#clearkeychain) | `Promise<void>` |
+| [`clearAppData`](#clearappdata) | `Promise<void>` |
 | [`foregroundApp`](#foregroundapp) | `Promise<ForegroundApp>` |
 | [`viewport`](#viewport) | `Promise<ViewportSize>` |
 | [`home`](#home) | `Promise<void>` |
@@ -850,6 +851,29 @@ sign-in.
 | Throws | When |
 | --- | --- |
 | `UNSUPPORTED_CAPABILITY` | On Android, before any device command. |
+
+#### `clearAppData`
+
+```ts
+clearAppData(): Promise<void>;
+```
+
+```ts
+await device.clearAppData();
+await device.openApp('com.example.app', { relaunch: true, launchArguments: { apiUrl } });
+```
+
+- It stops the pinned app and clears its data, and launches nothing. The
+  next `openApp` starts the app fresh with the launch arguments it passes.
+- [`app.clearState()`](/reference/app#clearstate) is this followed by a launch
+  with the target's `app.launchArguments`. Use `clearAppData` when the first
+  launch on empty data needs arguments that change per test.
+- Until the next `openApp`, the screen is unobservable, as after
+  [`closeApp`](#closeapp).
+
+| Throws | When |
+| --- | --- |
+| `UNSUPPORTED_CAPABILITY` | The target has no `app.bundleId` and installed no build, before any device command. |
 
 #### `foregroundApp`
 

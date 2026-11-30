@@ -191,6 +191,14 @@ export interface Device {
    */
   clearKeychain(): Promise<void>;
   /**
+   * Stops the pinned app and clears its data without launching it, so the
+   * next `openApp(app, { relaunch: true, launchArguments })` starts it fresh
+   * with those arguments. `app.clearState()` is this followed by a launch
+   * with the target's `app.launchArguments`. Needs the target's
+   * `app.bundleId`; on iOS, a simulator.
+   */
+  clearAppData(): Promise<void>;
+  /**
    * The app the session is on. iOS answers from the session, not the
    * device, so it names the app the session opened even after `home()`;
    * Android reads the device's foreground activity. `APP_NOT_OPEN` once
@@ -451,6 +459,9 @@ export function createDeviceFixture(surface: AgentDeviceSurface, context: Engine
     async clearKeychain() {
       await surface.clearKeychain(context.signal);
     },
+    async clearAppData() {
+      await surface.clearAppData(context.signal);
+    },
     async foregroundApp() {
       const state = await surface.command('device.foregroundApp', (client) => client.command.appState({}), context.signal);
       if ('package' in state) return { name: state.package, bundleId: state.package };
@@ -525,6 +536,7 @@ export function createDeviceFixture(surface: AgentDeviceSurface, context: Engine
     openLink: { ...action, label: (url) => linkLabel(url) },
     closeApp: action,
     clearKeychain: action,
+    clearAppData: action,
     foregroundApp: action,
     home: action,
     back: action,

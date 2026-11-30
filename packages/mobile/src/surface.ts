@@ -2020,6 +2020,23 @@ export class AgentDeviceSurface<Platform extends MobilePlatform = MobilePlatform
   }
 
   /**
+   * `reset` without its relaunch: agent-device stops the pinned app and
+   * clears its data, and the next `openApp` starts it with the launch
+   * arguments the test passes there. Like `closeApp`, it leaves no app on
+   * screen.
+   */
+  async clearAppData(signal: AbortSignal): Promise<void> {
+    const app = this.pinnedApp;
+    if (app === undefined) throw unsupported(`device.clearAppData needs the target's \`app.bundleId\`, or ${UNINSTALLED_BUILD}`);
+    await this.command(
+      'device.clearAppData',
+      (client) => client.settings.update({ ...this.selection(), setting: 'clear-app-state', state: 'clear', app }),
+      signal,
+    );
+    this.screenReplaced();
+  }
+
+  /**
    * Sends a foldable simulator's or emulator's hinge to a pose; agent-device
    * confirms it before it answers: the hinge angle through CoreDevice on iOS,
    * the device state the guest commits on Android. The pose moves the app to
